@@ -253,6 +253,47 @@ function escapeHtml(text) {
 }
 
 // ============================================================
+// Test: send a summary with 2000 fake rows to trigger fallback
+// ============================================================
+function testFallbackSummary() {
+  var words = [
+    "lorem", "ipsum", "dolor", "sit", "amet", "consectetur", "adipiscing", "elit",
+    "sed", "do", "eiusmod", "tempor", "incididunt", "ut", "labore", "et", "dolore",
+    "magna", "aliqua", "enim", "ad", "minim", "veniam", "quis", "nostrud",
+    "exercitation", "ullamco", "laboris", "nisi", "aliquip", "ex", "ea", "commodo",
+    "consequat", "duis", "aute", "irure", "in", "reprehenderit", "voluptate",
+    "velit", "esse", "cillum", "fugiat", "nulla", "pariatur", "excepteur", "sint",
+    "occaecat", "cupidatat", "non", "proident", "sunt", "culpa", "qui", "officia",
+    "deserunt", "mollit", "anim", "id", "est", "laborum"
+  ];
+
+  function randomSubject() {
+    var len = 5 + Math.floor(Math.random() * 8);
+    var parts = [];
+    for (var i = 0; i < len; i++) {
+      parts.push(words[Math.floor(Math.random() * words.length)]);
+    }
+    return parts.join(" ");
+  }
+
+  var labels = ["deleteAfter1d", "deleteAfter7d", "deleteAfter14d", "deleteAfter30d"];
+  var fakeLog = [];
+
+  for (var i = 0; i < 2000; i++) {
+    fakeLog.push({
+      subject: randomSubject(),
+      date: new Date(Date.now() - Math.floor(Math.random() * 30 * 86400000)),
+      label: labels[Math.floor(Math.random() * labels.length)],
+      messageCount: 1 + Math.floor(Math.random() * 10),
+    });
+  }
+
+  Logger.log("Sending test summary with " + fakeLog.length + " rows...");
+  sendSummary(fakeLog);
+  Logger.log("Test complete — check your inbox.");
+}
+
+// ============================================================
 // Trigger management — run once to set up the nightly schedule
 // ============================================================
 function setupDailyTrigger() {
