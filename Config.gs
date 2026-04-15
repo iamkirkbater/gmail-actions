@@ -1,35 +1,87 @@
 /**
- * Gmail Label Actions — Configuration
+ * Gmail Actions — Configuration
  *
  * Automatically processes email threads based on label-defined rules.
  * Each action defines a label pattern, eligibility checks, and what to do.
  *
  * Setup:
- *   1. Open https://script.google.com and create a new project
- *   2. Create one .gs file per source file and paste the contents
- *   3. Run setupDailyTrigger() once to schedule nightly execution
- *   4. Authorize the required Gmail permissions when prompted
- *   5. Run processAllActions() manually to verify dry-run output
- *   6. Once satisfied, set DRY_RUN to false
+ *   1. Install via clasp (see README.md)
+ *   2. Run setupDailyTrigger() once to schedule nightly execution
+ *   3. Authorize the required Gmail permissions when prompted
+ *   4. Run processAllActions() manually to verify dry-run output
+ *   5. Once satisfied, run: configure({ DRY_RUN: false })
  */
 
 // ============================================================
-// Configuration
+// Defaults — override via configure() or Project Settings
 // ============================================================
-const CONFIG = {
-  // Set to true to preview what would happen without actually doing it.
+var DEFAULTS = {
   DRY_RUN: true,
-
-  // Where to send the daily summary email.
-  SUMMARY_RECIPIENT: Session.getActiveUser().getEmail(),
-
-  // When false, only delete threads that have been read.
-  // Prevents deletion of emails missed over weekends or PTO.
   DELETE_UNREAD: false,
-
-  // Hour of day (0-23) to run, in your Apps Script project timezone.
   TRIGGER_HOUR: 2,
 };
+
+// ============================================================
+// Load config: defaults merged with Script Properties overrides
+//
+// Script Properties persist across clasp push, so user config
+// is never overwritten by code updates.
+// ============================================================
+function loadConfig() {
+  var props = PropertiesService.getScriptProperties().getProperties();
+
+  return {
+    DRY_RUN: props.DRY_RUN !== undefined ? props.DRY_RUN === "true" : DEFAULTS.DRY_RUN,
+    DELETE_UNREAD: props.DELETE_UNREAD !== undefined ? props.DELETE_UNREAD === "true" : DEFAULTS.DELETE_UNREAD,
+    SUMMARY_RECIPIENT: props.SUMMARY_RECIPIENT || Session.getActiveUser().getEmail(),
+    TRIGGER_HOUR: props.TRIGGER_HOUR !== undefined ? parseInt(props.TRIGGER_HOUR, 10) : DEFAULTS.TRIGGER_HOUR,
+  };
+}
+
+var CONFIG = loadConfig();
+
+// ============================================================
+// Configuration helpers — run from the script editor or clasp
+//
+//   configure({ DRY_RUN: false, TRIGGER_HOUR: 3 })
+//   showConfig()
+//   resetConfig()
+// ============================================================
+
+/**
+ * Save configuration overrides to Script Properties.
+ * Only the keys you pass are updated; others keep their current values.
+ *
+ * Example: configure({ DRY_RUN: false, DELETE_UNREAD: true })
+ */
+function configure(overrides) {
+  var props = PropertiesService.getScriptProperties();
+  var keys = Object.keys(overrides);
+  for (var i = 0; i < keys.length; i++) {
+    props.setProperty(keys[i], String(overrides[keys[i]]));
+  }
+  // Reload so the rest of this execution sees the new values
+  CONFIG = loadConfig();
+  Logger.log("Configuration saved:");
+  showConfig();
+}
+
+/**
+ * Log the current effective configuration.
+ */
+function showConfig() {
+  Logger.log(JSON.stringify(CONFIG, null, 2));
+}
+
+/**
+ * Clear all overrides and revert to defaults.
+ */
+function resetConfig() {
+  PropertiesService.getScriptProperties().deleteAllProperties();
+  CONFIG = loadConfig();
+  Logger.log("All overrides cleared. Using defaults:");
+  showConfig();
+}
 
 // ============================================================
 // Action Registry
@@ -49,7 +101,7 @@ const CONFIG = {
 //   1. Add an entry here
 //   2. Add a one-line wrapper function in Main.gs (see processDelete)
 // ============================================================
-const ACTIONS = [
+var ACTIONS = [
   {
     name: "delete",
     verb: { past: "Deleted", dry: "Would delete" },

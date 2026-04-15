@@ -68,15 +68,19 @@ Automatically process Gmail threads based on label-defined rules. Apply a label 
 
 8. Run `processAllActions` manually to verify the dry-run output — check your inbox for the summary email.
 
-9. Once satisfied, set `DRY_RUN` to `false` in `Config.gs` and push again:
+9. Once satisfied, disable dry-run mode. From the script editor, run:
 
-   ```sh
-   clasp push
+   ```js
+   configure({ DRY_RUN: false })
    ```
+
+   This saves the setting to Script Properties, which persist across `clasp push` — your configuration is never overwritten by code updates.
 
 ## Configuration
 
-All configuration lives in the `CONFIG` object at the top of `Config.gs`:
+Configuration is stored in [Script Properties](https://developers.google.com/apps-script/guides/properties), separate from the code. Defaults are defined in `Config.gs` and any Script Properties you set override them.
+
+### Options
 
 | Option | Default | Description |
 |--------|---------|-------------|
@@ -84,6 +88,28 @@ All configuration lives in the `CONFIG` object at the top of `Config.gs`:
 | `SUMMARY_RECIPIENT` | Your email | Where to send the daily summary |
 | `DELETE_UNREAD` | `false` | When `false`, unread threads are never deleted |
 | `TRIGGER_HOUR` | `2` | Hour of day (0-23) to run, in your project's timezone |
+
+### Helper functions
+
+Set one or more overrides (only the keys you pass are updated):
+
+```js
+configure({ DRY_RUN: false, DELETE_UNREAD: true, TRIGGER_HOUR: 3 })
+```
+
+View the current effective configuration:
+
+```js
+showConfig()
+```
+
+Clear all overrides and revert to defaults:
+
+```js
+resetConfig()
+```
+
+You can also set properties manually in the Apps Script editor under **Project Settings > Script Properties**.
 
 ## Adding a New Action
 
