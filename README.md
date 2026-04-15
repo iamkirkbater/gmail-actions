@@ -1,5 +1,8 @@
 # Gmail Actions
 
+> [!CAUTION]
+> This script can permanently delete and modify emails. Use at your own risk. The author takes no responsibility for any loss of data resulting from the use of this script. Always test with `DRY_RUN` enabled before enabling destructive actions.
+
 Automatically process Gmail threads based on label-defined rules. Apply a label like `deleteAfter7d` or `archiveAfter1d` to any email, and Gmail Actions will handle the rest on a nightly schedule.
 
 ## Features
@@ -76,6 +79,16 @@ Automatically process Gmail threads based on label-defined rules. Apply a label 
 
    This saves the setting to Script Properties, which persist across `clasp push` — your configuration is never overwritten by code updates.
 
+## Extending with Custom Actions
+
+Gmail Actions is designed as a framework you can extend without modifying any core files. The recommended workflow:
+
+1. **Fork** this repository.
+2. **Add new `.gs` files** — each file self-registers its action by pushing onto the `ACTIONS` array. No existing files need to change.
+3. **Sync updates** from upstream `main` at any time. Since your custom actions live in separate files, there are no merge conflicts with core framework updates.
+
+Your custom actions can do anything — they aren't limited to label-based rules. See [Adding a New Action](#adding-a-new-action) for details and [`Gemini.gs` on the personalization branch](https://github.com/iamkirkbater/gmail-actions/blob/personalization/Gemini.gs) for a working example.
+
 ## Configuration
 
 Configuration is stored in [Script Properties](https://developers.google.com/apps-script/guides/properties), separate from the code. Defaults are defined in `Config.gs` and any Script Properties you set override them.
@@ -115,25 +128,47 @@ You can also set properties manually in the Apps Script editor under **Project S
 
 Create a new `.gs` file — no existing files need to be modified. The file self-registers by pushing onto the `ACTIONS` array at the global scope.
 
+An `Action` requires two fields:
+- `name` — identifier used in logs, summaries, and trigger function names
+- `run()` — executes the action and returns an array of actionLog entries (`{ subject, date, action, messageCount }`)
+
+Optionally provide `verb` (`{ past, dry }`) to customize the summary wording (defaults to "Processed" / "Would process").
+
+### Label-based actions
+
+For actions driven by labels like `myactionAfterNd`, use the `processLabeledThreads` helper in your `run()` function. It handles label matching, search, cutoff checks, and dry-run gating for you.
+
 For example, `Myaction.gs`:
 
 ```js
 ACTIONS.push(new Action({
   name: "myaction",
-  labelPattern: /^myactionAfter(\d+)d$/,
-  buildSearchQuery: function (labelName, days) {
-    return "label:" + labelName + " older_than:" + days + "d";
+  verb: { past: "Processed", dry: "Would process" },
+  run: function () {
+    return processLabeledThreads({
+      actionName: "myaction",
+      labelPattern: /^myactionAfter(\d+)d$/,
+      buildSearchQuery: function (labelName, days) {
+        return "label:" + labelName + " older_than:" + days + "d";
+      },
+      act: function (thread) {
+        // do something with the thread
+      },
+      removeLabel: true, // set to true if the thread stays in the mailbox after acting
+    });
   },
-  act: function (thread) {
-    // do something with the thread
-  },
-  removeLabel: true, // set to true if the thread stays in the mailbox after acting
 }));
 
 function processMyaction() {
   processActionByName("myaction");
 }
 ```
+
+### Search-based actions
+
+For actions that aren't tied to a label pattern, write your own `run()` with full control over how threads are found and processed. See [`Gemini.gs` on the personalization branch](https://github.com/iamkirkbater/gmail-actions/blob/personalization/Gemini.gs) for a working example of this approach — it demonstrates how to extend the framework in a fork while still being able to sync updates from the core repo.
+
+### Notes
 
 The wrapper function naming convention is `process` + capitalized action name (e.g., `processMyaction`). `setupIndividualTriggers` derives trigger names from the ACTIONS array automatically.
 
