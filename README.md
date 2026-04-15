@@ -14,7 +14,7 @@ Automatically process Gmail threads based on label-defined rules. Apply a label 
 - **Fallback for large inboxes** — if the detailed summary is too large to send, a compact per-label breakdown is sent instead
 - **Parallel execution** — split actions into individual triggers if you hit the Apps Script 6-minute execution limit
 
-## Supported Actions
+## Default Actions
 
 | Action | Label Pattern | Example | Behavior |
 |---------|--------------|---------|----------|
