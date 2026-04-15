@@ -24,6 +24,10 @@ const CONFIG = {
   // Where to send the daily summary email.
   SUMMARY_RECIPIENT: Session.getActiveUser().getEmail(),
 
+  // When false, only delete threads that have been read.
+  // Prevents deletion of emails missed over weekends or PTO.
+  DELETE_UNREAD: false,
+
   // Hour of day (0-23) to run, in your Apps Script project timezone.
   TRIGGER_HOUR: 2,
 };
@@ -56,7 +60,7 @@ function processLabeledEmails() {
 
     Logger.log("Found " + threads.length + " threads for label. Processing...")
     for (const thread of threads) {
-      if (thread.getLastMessageDate() < cutoff) {
+      if (shouldDelete(thread, cutoff)) {
         actionLog.push({
           subject: thread.getFirstMessageSubject(),
           date: thread.getLastMessageDate(),
@@ -76,6 +80,22 @@ function processLabeledEmails() {
 
   Logger.log(mapLog)
   sendSummary(actionLog);
+}
+
+// ============================================================
+// Determines whether a thread should be deleted
+// ============================================================
+function shouldDelete(thread, cutoff) {
+  function meetsCutoff(cutoff, lastMessageDate) {
+    return lastMessageDate < cutoff;
+  }
+
+  function shouldDeleteIfUnread() {
+    if (!CONFIG.DELETE_UNREAD && thread.isUnread()) return false;
+    return true;
+  }
+
+  return meetsCutoff(cutoff, thread.getLastMessageDate()) && shouldDeleteIfUnread();
 }
 
 // ============================================================
