@@ -157,10 +157,67 @@ function sendSummary(actionLog) {
       "</em></p>";
   }
 
-  GmailApp.sendEmail(CONFIG.SUMMARY_RECIPIENT, subject, "", { htmlBody: body });
+  try {
+    GmailApp.sendEmail(CONFIG.SUMMARY_RECIPIENT, subject, "", { htmlBody: body });
+  } catch (e) {
+    Logger.log("Full summary email failed (" + e.message + "), sending compact fallback.");
+    var fallbackBody = buildFallbackBody(actionLog);
+    GmailApp.sendEmail(CONFIG.SUMMARY_RECIPIENT, subject, "", { htmlBody: fallbackBody });
+  }
 
   // Apply the deleteAfter1d label to the summary email so it self-cleans
   applyLabelToSentSummary(subject);
+}
+
+// ============================================================
+// Compact fallback when the full summary is too large to send
+// ============================================================
+function buildFallbackBody(actionLog) {
+  var verb = CONFIG.DRY_RUN ? "Would delete" : "Deleted";
+
+  // Tally threads per label
+  var counts = {};
+  for (var i = 0; i < actionLog.length; i++) {
+    var lbl = actionLog[i].label;
+    counts[lbl] = (counts[lbl] || 0) + 1;
+  }
+
+  var rows = Object.keys(counts)
+    .sort()
+    .map(function (lbl) {
+      return (
+        "<tr>" +
+        '<td style="padding:4px 8px;border:1px solid #ddd;">' + lbl + "</td>" +
+        '<td style="padding:4px 8px;border:1px solid #ddd;text-align:center;">' + counts[lbl] + "</td>" +
+        "</tr>"
+      );
+    })
+    .join("\n");
+
+  var body =
+    "<p>" + verb + " <strong>" + actionLog.length + "</strong> thread(s) total. " +
+    "The detailed summary was too large to send; here is a per-label breakdown:</p>" +
+    '<table style="border-collapse:collapse;font-family:sans-serif;font-size:13px;">' +
+    "<thead>" +
+    '<tr style="background:#f5f5f5;">' +
+    '<th style="padding:4px 8px;border:1px solid #ddd;text-align:left;">Label</th>' +
+    '<th style="padding:4px 8px;border:1px solid #ddd;text-align:left;">Threads</th>' +
+    "</tr>" +
+    "</thead>" +
+    "<tbody>" +
+    rows +
+    "</tbody>" +
+    "</table>";
+
+  if (CONFIG.DRY_RUN) {
+    body +=
+      '<p style="color:#888;margin-top:16px;"><em>' +
+      "This is a dry run — no emails were deleted. " +
+      "Set DRY_RUN to false in the script configuration to enable deletion." +
+      "</em></p>";
+  }
+
+  return body;
 }
 
 // ============================================================
