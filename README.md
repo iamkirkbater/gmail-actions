@@ -113,33 +113,31 @@ You can also set properties manually in the Apps Script editor under **Project S
 
 ## Adding a New Action
 
-1. Add an entry to the `ACTIONS` array in `Config.gs`:
+Create a new `.gs` file — no existing files need to be modified. The file self-registers by pushing onto the `ACTIONS` array at the global scope.
 
-   ```js
-   {
-     name: "myaction",
-     verb: { past: "Processed", dry: "Would process" },
-     labelPattern: /^myactionAfter(\d+)d$/,
-     buildSearchQuery: function (labelName, days) {
-       return "label:" + labelName + " older_than:" + days + "d";
-     },
-     shouldAct: function (thread) {
-       return true;
-     },
-     act: function (thread) {
-       // do something with the thread
-     },
-     removeLabel: true, // set to true if the thread stays in the mailbox after acting
-   },
-   ```
+For example, `Myaction.gs`:
 
-2. Add a one-line wrapper function in `Main.gs`:
+```js
+ACTIONS.push(new Action({
+  name: "myaction",
+  labelPattern: /^myactionAfter(\d+)d$/,
+  buildSearchQuery: function (labelName, days) {
+    return "label:" + labelName + " older_than:" + days + "d";
+  },
+  act: function (thread) {
+    // do something with the thread
+  },
+  removeLabel: true, // set to true if the thread stays in the mailbox after acting
+}));
 
-   ```js
-   function processMyaction() { processActionByName("myaction"); }
-   ```
+function processMyaction() {
+  processActionByName("myaction");
+}
+```
 
-3. If using `setupIndividualTriggers`, add `"processMyaction"` to the `wrappers` array in that function.
+The wrapper function naming convention is `process` + capitalized action name (e.g., `processMyaction`). `setupIndividualTriggers` derives trigger names from the ACTIONS array automatically.
+
+**Important:** The action filename must sort alphabetically after `Actions.gs` (which initializes the empty `ACTIONS` array). Avoid filenames starting with numbers or underscores.
 
 ## Trigger Strategies
 
@@ -154,8 +152,11 @@ Run `setupIndividualTriggers()` — each action gets its own trigger and 6-minut
 ## File Structure
 
 ```
-Config.gs    — Configuration and action registry
-Main.gs      — Processing loop, per-action wrappers, trigger management
+Actions.gs   — Initializes the ACTIONS registry (must sort first)
+Archive.gs   — Archive action (self-registering)
+Config.gs    — Configuration defaults and Script Properties helpers
+Delete.gs    — Delete action (self-registering)
+Main.gs      — Processing loop, trigger management
 Summary.gs   — Summary email building, fallback, and label tagging
 Util.gs      — Shared utilities (search pagination, HTML escaping)
 Test.gs      — Test function to verify the large-email fallback

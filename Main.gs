@@ -66,22 +66,11 @@ function processAction(action, labels) {
 }
 
 // ============================================================
-// Per-action entry points (one per registered action)
-//
-// These thin wrappers let you create individual triggers via
-// setupIndividualTriggers() so each action gets its own
-// 6-minute execution window and can run in parallel.
-// ============================================================
-function processDelete() {
-  processActionByName("delete");
-}
-
-function processArchive() {
-  processActionByName("archive");
-}
-
-// ============================================================
 // Helper — run a single action by name and send its summary
+//
+// Each action file defines its own wrapper (e.g. processDelete
+// in Delete.gs) that calls this function. This keeps Main.gs
+// free of per-action knowledge.
 // ============================================================
 function processActionByName(name) {
   var action = null;
@@ -130,14 +119,15 @@ function setupIndividualTriggers() {
   Logger.log("Setting up individual triggers...");
   removeAllTriggers();
 
-  var wrappers = ["processDelete", "processArchive"];
-  for (var i = 0; i < wrappers.length; i++) {
-    ScriptApp.newTrigger(wrappers[i])
+  for (var i = 0; i < ACTIONS.length; i++) {
+    var name = ACTIONS[i].name;
+    var fnName = "process" + name.charAt(0).toUpperCase() + name.slice(1);
+    ScriptApp.newTrigger(fnName)
       .timeBased()
       .everyDays(1)
       .atHour(CONFIG.TRIGGER_HOUR)
       .create();
-    Logger.log("Trigger created for " + wrappers[i]);
+    Logger.log("Trigger created for " + fnName);
   }
 }
 
