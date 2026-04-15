@@ -197,6 +197,3 @@ Util.gs      — Shared utilities (search pagination, HTML escaping)
 Test.gs      — Test function to verify the large-email fallback
 ```
 
-## License
-
-MIT
