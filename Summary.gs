@@ -15,18 +15,16 @@ function sendSummary(allResults) {
     totalEntries += allResults[i].entries.length;
   }
 
-  var body;
-  if (totalEntries === 0) {
-    body = "<p>No email threads matched any rules today.</p>";
-  } else {
-    body = buildDetailedBody(allResults);
-  }
+  var body = buildDetailedBody(allResults);
 
   if (CONFIG.DRY_RUN) {
+    var settingsUrl = "https://script.google.com/home/projects/" +
+      ScriptApp.getScriptId() + "/settings";
     body +=
       '<p style="color:#888;margin-top:16px;"><em>' +
       "This is a dry run — no actions were taken. " +
-      "Set DRY_RUN to false in Config.gs to enable processing." +
+      'To enable processing, set DRY_RUN to false in <a href="' + settingsUrl + '">Script Properties</a>, ' +
+      "or run: <code>configure({ DRY_RUN: false })</code>" +
       "</em></p>";
   }
 
@@ -49,13 +47,20 @@ function buildDetailedBody(allResults) {
 
   for (var i = 0; i < allResults.length; i++) {
     var result = allResults[i];
-    if (result.entries.length === 0) continue;
+
+    if (result.entries.length === 0) {
+      sections.push(
+        "<h3>Action Summary: " + escapeHtml(result.action.name) + "</h3>" +
+        "<p>This action ran but did not match any threads.</p>"
+      );
+      continue;
+    }
 
     var verb = CONFIG.DRY_RUN ? result.action.verb.dry : result.action.verb.past;
 
     // Sort by label then date
     result.entries.sort(function (a, b) {
-      if (a.label !== b.label) return a.label.localeCompare(b.label);
+      if (a.action !== b.action) return a.action.localeCompare(b.action);
       return a.date - b.date;
     });
 
@@ -64,7 +69,7 @@ function buildDetailedBody(allResults) {
         return (
           "<tr>" +
           '<td style="padding:4px 8px;border:1px solid #ddd;">' + escapeHtml(entry.subject) + "</td>" +
-          '<td style="padding:4px 8px;border:1px solid #ddd;">' + entry.label + "</td>" +
+          '<td style="padding:4px 8px;border:1px solid #ddd;">' + entry.action + "</td>" +
           '<td style="padding:4px 8px;border:1px solid #ddd;">' +
           Utilities.formatDate(entry.date, Session.getScriptTimeZone(), "yyyy-MM-dd HH:mm") +
           "</td>" +
@@ -75,12 +80,13 @@ function buildDetailedBody(allResults) {
       .join("\n");
 
     sections.push(
-      "<h3>" + verb + " " + result.entries.length + " thread(s)</h3>" +
+      "<h3>Action Summary: " + escapeHtml(result.action.name) + "</h3>" +
+      "<p>" + verb + " " + result.entries.length + " thread(s).</p>" +
       '<table style="border-collapse:collapse;font-family:sans-serif;font-size:13px;">' +
       "<thead>" +
       '<tr style="background:#f5f5f5;">' +
       '<th style="padding:4px 8px;border:1px solid #ddd;text-align:left;">Subject</th>' +
-      '<th style="padding:4px 8px;border:1px solid #ddd;text-align:left;">Label</th>' +
+      '<th style="padding:4px 8px;border:1px solid #ddd;text-align:left;">Action</th>' +
       '<th style="padding:4px 8px;border:1px solid #ddd;text-align:left;">Last Message</th>' +
       '<th style="padding:4px 8px;border:1px solid #ddd;text-align:left;">Messages</th>' +
       "</tr>" +
@@ -103,14 +109,21 @@ function buildFallbackBody(allResults) {
 
   for (var i = 0; i < allResults.length; i++) {
     var result = allResults[i];
-    if (result.entries.length === 0) continue;
+
+    if (result.entries.length === 0) {
+      sections.push(
+        "<h3>Action Summary: " + escapeHtml(result.action.name) + "</h3>" +
+        "<p>This action ran but did not match any threads.</p>"
+      );
+      continue;
+    }
 
     var verb = CONFIG.DRY_RUN ? result.action.verb.dry : result.action.verb.past;
 
     // Tally per label
     var counts = {};
     for (var j = 0; j < result.entries.length; j++) {
-      var lbl = result.entries[j].label;
+      var lbl = result.entries[j].action;
       counts[lbl] = (counts[lbl] || 0) + 1;
     }
 
@@ -127,12 +140,13 @@ function buildFallbackBody(allResults) {
       .join("\n");
 
     sections.push(
-      "<h3>" + verb + " " + result.entries.length + " thread(s)</h3>" +
-      "<p>The detailed summary was too large; here is a per-label breakdown:</p>" +
+      "<h3>Action Summary: " + escapeHtml(result.action.name) + "</h3>" +
+      "<p>" + verb + " " + result.entries.length + " thread(s). " +
+      "The detailed summary was too large; here is a per-label breakdown:</p>" +
       '<table style="border-collapse:collapse;font-family:sans-serif;font-size:13px;">' +
       "<thead>" +
       '<tr style="background:#f5f5f5;">' +
-      '<th style="padding:4px 8px;border:1px solid #ddd;text-align:left;">Label</th>' +
+      '<th style="padding:4px 8px;border:1px solid #ddd;text-align:left;">Action</th>' +
       '<th style="padding:4px 8px;border:1px solid #ddd;text-align:left;">Threads</th>' +
       "</tr>" +
       "</thead>" +
@@ -144,10 +158,13 @@ function buildFallbackBody(allResults) {
   }
 
   if (CONFIG.DRY_RUN) {
+    var settingsUrl = "https://script.google.com/home/projects/" +
+      ScriptApp.getScriptId() + "/settings";
     sections.push(
       '<p style="color:#888;margin-top:16px;"><em>' +
       "This is a dry run — no actions were taken. " +
-      "Set DRY_RUN to false in Config.gs to enable processing." +
+      'To enable processing, set DRY_RUN to false in <a href="' + settingsUrl + '">Script Properties</a>, ' +
+      "or run: <code>configure({ DRY_RUN: false })</code>" +
       "</em></p>"
     );
   }

@@ -33,7 +33,7 @@ function testFallbackSummary() {
     fakeDeleteLog.push({
       subject: randomSubject(),
       date: new Date(Date.now() - Math.floor(Math.random() * 30 * 86400000)),
-      label: deleteLabels[Math.floor(Math.random() * deleteLabels.length)],
+      action: deleteLabels[Math.floor(Math.random() * deleteLabels.length)],
       messageCount: 1 + Math.floor(Math.random() * 10),
     });
   }
@@ -42,7 +42,7 @@ function testFallbackSummary() {
     fakeArchiveLog.push({
       subject: randomSubject(),
       date: new Date(Date.now() - Math.floor(Math.random() * 5 * 86400000)),
-      label: archiveLabels[Math.floor(Math.random() * archiveLabels.length)],
+      action: archiveLabels[Math.floor(Math.random() * archiveLabels.length)],
       messageCount: 1 + Math.floor(Math.random() * 5),
     });
   }
